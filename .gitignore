@@ -57,3 +57,7 @@ __pycache__/
 /set-cursor-size.sh
 *.backup[0-9]*
 .aider*
+
+# Local SABnzbd credentials and copies
+sabnzbd.json*
+sabnzbd.ini*

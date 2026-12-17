@@ -1,6 +1,7 @@
 """Read one SABnzbd snapshot. Only public display fields go to Quickshell."""
 import http.client
 import json
+import os
 import stat
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
@@ -34,20 +35,34 @@ def snapshot(queue, url):
 
 def poll():
     path = Path.home() / ".config/dwm-qud/sabnzbd.json"
-    if stat.S_IMODE(path.stat().st_mode) != 0o600:
+    if not path.exists():
         return {}
-    config = json.loads(path.read_text())
-    url = urlsplit(config["url"])
-    if url.scheme not in ("http", "https") or url.username or url.query or url.fragment or not config["apiKey"]:
+    flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    with os.fdopen(os.open(path, flags), encoding="utf-8") as source:
+        info = os.fstat(source.fileno())
+        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid()
+                or stat.S_IMODE(info.st_mode) != 0o600):
+            return {}
+        config = json.load(source)
+    if not isinstance(config, dict):
+        return {}
+    key = config.get("apiKey")
+    base = config.get("url")
+    if not isinstance(key, str) or not key.strip() or not isinstance(base, str):
+        return {}
+    url = urlsplit(base)
+    if (url.scheme not in ("http", "https") or not url.hostname
+            or url.username is not None or url.query or url.fragment or url.port == 0
+            or "\\" in base or any(c.isspace() for c in base)):
         return {}
     connection = http.client.HTTPSConnection if url.scheme == "https" else http.client.HTTPConnection
     client = connection(url.hostname, url.port, timeout=3)
     try:
-        body = urlencode(dict(mode="queue", output="json", apikey=config["apiKey"]))
+        body = urlencode(dict(mode="queue", output="json", apikey=key.strip()))
         client.request("POST", url.path.rstrip("/") + "/api", body,
                        {"Content-Type": "application/x-www-form-urlencoded"})
         response = client.getresponse()
-        return snapshot(json.load(response)["queue"], config["url"]) if response.status == 200 else {}
+        return snapshot(json.load(response)["queue"], base) if response.status == 200 else {}
     finally:
         client.close()
 
