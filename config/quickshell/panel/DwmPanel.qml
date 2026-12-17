@@ -249,23 +249,46 @@ PanelWindow {
                     anchors.fill: parent
                     spacing: Theme.barPanelGap
 
-                    Item { Layout.fillWidth: true }
+                    Item {
+                        id: spare
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Layout.fillHeight: true
 
-                    Repeater {
-                        model: root.state.statusSegments
+                        RowLayout {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: Theme.barPanelGap
 
-                        delegate: PanelPill {
-                            panelScaled: true
-                            required property string modelData
-                            Layout.preferredWidth: statusLabel.implicitWidth + Theme.barPillHorizontalPadding * 2
-                            Layout.preferredHeight: Theme.barPillHeight
-                            outlined: true
+                            RowLayout {
+                                id: segments
+                                visible: implicitWidth > 0
+                                spacing: Theme.barPanelGap
+                                Repeater {
+                                    model: root.state.statusSegments
 
-                            UiText {
-                                id: statusLabel
-                                anchors.centerIn: parent
-                                text: parent.modelData
-                                color: Theme.text
+                                    delegate: PanelPill {
+                                        panelScaled: true
+                                        required property string modelData
+                                        Layout.preferredWidth: statusLabel.implicitWidth + Theme.barPillHorizontalPadding * 2
+                                        Layout.preferredHeight: Theme.barPillHeight
+                                        outlined: true
+
+                                        UiText {
+                                            id: statusLabel
+                                            anchors.centerIn: parent
+                                            text: parent.modelData
+                                            color: Theme.text
+                                        }
+                                    }
+                                }
+                            }
+
+                            SabnzbdWidget {
+                                panel: root
+                                enabled: root.primaryPanel
+                                available: spare.width - segments.implicitWidth
+                                    - (segments.visible ? Theme.barPanelGap : 0)
                             }
                         }
                     }
