@@ -68,6 +68,6 @@ sudo make install
 
 ## Release
 
-**Current version:** v0.2.0
+**Current version:** v0.2.1
 
 [View releases](https://github.com/lyrashmi/dwm-qud/releases)
